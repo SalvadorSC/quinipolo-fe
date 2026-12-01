@@ -18,7 +18,11 @@ export const createMatchOptionRenderer = (
 
     // The button value includes the index suffix, but stored answers don't
     const userAnswer = answers[index]?.chosenWinner;
-    const correctAnswer = quinipolo.correct_answers?.[index]?.chosenWinner;
+    const correctFromNumber = quinipolo.correct_answers?.find(
+      (answer) => answer.matchNumber === index + 1
+    )?.chosenWinner;
+    const correctAnswer =
+      correctFromNumber ?? quinipolo.correct_answers?.[index]?.chosenWinner;
 
     // Determine the styling based on whether we're showing user answers and have corrections
     let className = "";

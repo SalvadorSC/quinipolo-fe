@@ -1,6 +1,7 @@
 import { AnswersType } from "../types";
 import { findGoalsMismatchIndices } from "./goalsValidationUtils";
 import { QuinipoloType } from "../../../types/quinipolo";
+import { getPlenoIndex } from "../../../utils/plenoMatch";
 
 export const findMissingAnswers = (
   answers: AnswersType[],
@@ -12,11 +13,12 @@ export const findMissingAnswers = (
   const requireGoalsForTie =
     options?.requireGoalsForTieOnMatches1to14 ?? false;
   const requireExactGoals = options?.requireExactGoalsForMatch15 ?? false;
+  const plenoIndex = getPlenoIndex(answers);
   const missing: number[] = [];
   answers.forEach((ans, idx) => {
     if (ans.cancelled) return;
 
-    if (idx === 14) {
+    if (idx === plenoIndex) {
       const isWinnerMissing = !ans.chosenWinner;
       const areRangeGoalsMissing = !(ans.goalsHomeTeam && ans.goalsAwayTeam);
       const areExactGoalsMissing =

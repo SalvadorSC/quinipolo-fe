@@ -1,13 +1,16 @@
 import { AnswersType } from "../types";
+import { getPlenoIndex } from "../../../utils/plenoMatch";
 
 export const mapCorrectAnswersToInitial = (
   correctAnswers: any[],
   initialAnswers: AnswersType[]
 ): AnswersType[] => {
   return initialAnswers.map((defaultAnswer, index) => {
-    const correctAnswer = correctAnswers.find(
-      (ca: any) => ca.matchNumber === index + 1
-    );
+    const correctAnswer =
+      correctAnswers.find((ca: any) => ca.matchNumber === index + 1) ??
+      (correctAnswers[index]?.matchNumber == null
+        ? correctAnswers[index]
+        : undefined);
     return correctAnswer
       ? {
           ...defaultAnswer,
@@ -37,6 +40,7 @@ export const prepareAnswersForSubmission = (
   regularGoalsAwayTeam?: string;
   cancelled?: boolean;
 }> => {
+  const plenoIndex = getPlenoIndex(answers);
   return answers.map((answer, index) => {
     const baseAnswer: {
       matchNumber: number;
@@ -57,7 +61,10 @@ export const prepareAnswersForSubmission = (
       baseAnswer.cancelled = true;
     }
 
-    if (index === 14) {
+    // Pleno keeps goal bands on goalsHomeTeam/goalsAwayTeam.
+    // matchNumber is the 1-based position, so a 6-match Pleno is matchNumber 6
+    // and a 15-match Pleno stays matchNumber 15.
+    if (index === plenoIndex) {
       if (answer.goalsHomeTeam || answer.goalsAwayTeam) {
         baseAnswer.goalsHomeTeam = answer.goalsHomeTeam || "";
         baseAnswer.goalsAwayTeam = answer.goalsAwayTeam || "";

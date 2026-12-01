@@ -4,6 +4,7 @@ import {
   GOAL_DISPLAY_CONFIG,
   DEFAULT_GOAL_DISPLAY,
 } from "../goalDisplayConfig";
+import { getPlenoIndex } from "../../../utils/plenoMatch";
 
 export type GoalsValidationResult =
   | { valid: true }
@@ -222,7 +223,7 @@ export function findGoalsMismatchIndices(
     const match = quinipolo.quinipolo[idx];
     if (!match) return;
     const gameType = match.gameType ?? "waterpolo";
-    const isMatch15 = idx === 14;
+    const isMatch15 = idx === getPlenoIndex(answers);
     const goalsHome =
       ans.goalsHomeTeam ||
       (ans.chosenWinner === "empat" && ans.regularGoalsHomeTeam

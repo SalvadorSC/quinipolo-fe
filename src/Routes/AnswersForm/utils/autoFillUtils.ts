@@ -1,6 +1,7 @@
 import { MatchResult } from "../../../services/scraper/types";
 import { AnswersType } from "../types";
 import { QuinipoloType } from "../../../types/quinipolo";
+import { getPlenoIndex } from "../../../utils/plenoMatch";
 
 /**
  * Converts a score to goal range for waterpolo
@@ -21,10 +22,13 @@ export const applyAutoFillResults = (
   quinipolo: QuinipoloType
 ): AnswersType[] => {
   const updatedAnswers = [...currentAnswers];
+  const plenoIndex = quinipolo.quinipolo?.length
+    ? getPlenoIndex(quinipolo.quinipolo)
+    : getPlenoIndex(updatedAnswers);
 
   matches.forEach((result) => {
     const matchIndex = result.matchNumber - 1; // Convert to 0-based index
-    if (matchIndex < 0 || matchIndex >= 15) return;
+    if (matchIndex < 0 || matchIndex >= updatedAnswers.length) return;
 
     let chosenWinner = "";
     const quinipoloMatch = quinipolo.quinipolo[matchIndex];
@@ -38,13 +42,14 @@ export const applyAutoFillResults = (
       }
     }
 
+    const isPleno = matchIndex === plenoIndex;
     const answerUpdate: Partial<AnswersType> = {
       matchNumber: result.matchNumber,
       chosenWinner,
-      isGame15: matchIndex === 14,
+      isGame15: isPleno,
     };
 
-    if (matchIndex < 14) {
+    if (!isPleno) {
       const hasRegulation =
         result.homeRegulationScore !== undefined &&
         result.awayRegulationScore !== undefined;
@@ -70,7 +75,7 @@ export const applyAutoFillResults = (
       ...answerUpdate,
     };
 
-    if (matchIndex === 14) {
+    if (isPleno) {
       const hasRegulation =
         result.homeRegulationScore !== undefined &&
         result.awayRegulationScore !== undefined;
@@ -98,8 +103,8 @@ export const applyAutoFillResults = (
         match15Update.regularGoalsAwayTeam = String(result.awayScore);
       }
 
-      updatedAnswers[14] = {
-        ...updatedAnswers[14],
+      updatedAnswers[matchIndex] = {
+        ...updatedAnswers[matchIndex],
         ...match15Update,
       };
     }

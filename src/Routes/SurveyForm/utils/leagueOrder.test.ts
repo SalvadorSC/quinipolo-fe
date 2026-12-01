@@ -74,4 +74,22 @@ describe("sortMatchesByLeague", () => {
     ]);
     expect(sorted[14].homeTeam).toBe("pleno");
   });
+
+  it("keeps a shorter jornada's pleno at the end while sorting the rest", () => {
+    const matches = [
+      match("PDF", "regular-pdf"),
+      match("CL", "regular-cl"),
+      { ...match("DHM", "pleno"), isGame15: true },
+      match("DHF", "regular-dhf"),
+    ];
+
+    const sorted = sortMatchesByLeague(matches);
+
+    expect(sorted.map((item) => item.homeTeam)).toEqual([
+      "regular-cl",
+      "regular-dhf",
+      "regular-pdf",
+      "pleno",
+    ]);
+  });
 });

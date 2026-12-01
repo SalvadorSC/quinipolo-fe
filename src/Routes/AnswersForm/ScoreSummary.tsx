@@ -2,11 +2,89 @@ import React from "react";
 import { Paper, Typography, Box } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { CorrectAnswer } from "../../types/quinipolo";
+import { getPlenoIndex } from "../../utils/plenoMatch";
 
 interface ScoreSummaryProps {
   userAnswers: CorrectAnswer[];
   correctAnswers: CorrectAnswer[];
   hasBeenCorrected: boolean;
+}
+
+function answerAt(list: CorrectAnswer[] | undefined, index: number) {
+  if (!list?.length) return undefined;
+  const direct = list[index];
+  if (
+    direct &&
+    (direct.matchNumber == null || direct.matchNumber === index + 1)
+  ) {
+    return direct;
+  }
+  return list.find((item) => item.matchNumber === index + 1) ?? direct;
+}
+
+export function calculateQuinipoloScore(
+  userAnswers: CorrectAnswer[],
+  correctAnswers: CorrectAnswer[]
+): { correctCount: number; game15Correct: boolean; total: number } {
+  const total = correctAnswers.length;
+  let plenoIndex = correctAnswers.findIndex((answer) => answer.isGame15);
+  if (plenoIndex < 0 && userAnswers.length === total) {
+    plenoIndex = userAnswers.findIndex((answer) => answer.isGame15);
+  }
+  if (plenoIndex < 0) plenoIndex = getPlenoIndex(correctAnswers);
+
+  let correctCount = 0;
+  let game15Correct = false;
+
+  for (let i = 0; i < total; i++) {
+    const correctAnswer = answerAt(correctAnswers, i);
+    const userAnswer = answerAt(userAnswers, i);
+
+    if (i === plenoIndex) {
+      if (userAnswer && correctAnswer) {
+        if (correctAnswer.cancelled === true) {
+          game15Correct = true;
+          correctCount++;
+        } else {
+          const userWinner = userAnswer.chosenWinner;
+          const correctWinner =
+            correctAnswer.chosenWinner?.split("__")[0] || "";
+          const userHomeGoals = userAnswer.goalsHomeTeam;
+          const userAwayGoals = userAnswer.goalsAwayTeam;
+          const correctHomeGoals =
+            correctAnswer.goalsHomeTeam?.split("__")[0] || "";
+          const correctAwayGoals =
+            correctAnswer.goalsAwayTeam?.split("__")[0] || "";
+
+          const winnerCorrect = userWinner === correctWinner;
+          const homeGoalsCorrect = userHomeGoals === correctHomeGoals;
+          const awayGoalsCorrect = userAwayGoals === correctAwayGoals;
+
+          game15Correct =
+            winnerCorrect && homeGoalsCorrect && awayGoalsCorrect;
+
+          if (game15Correct) {
+            correctCount++;
+          }
+        }
+      }
+      continue;
+    }
+
+    if (correctAnswer?.cancelled === true) {
+      correctCount++;
+      continue;
+    }
+
+    const chosen = userAnswer?.chosenWinner;
+    const correctWinner = correctAnswer?.chosenWinner?.split("__")[0] || "";
+
+    if (chosen === correctWinner) {
+      correctCount++;
+    }
+  }
+
+  return { correctCount, game15Correct, total };
 }
 
 const ScoreSummary: React.FC<ScoreSummaryProps> = ({
@@ -20,67 +98,10 @@ const ScoreSummary: React.FC<ScoreSummaryProps> = ({
     return null;
   }
 
-  const calculateScore = () => {
-    let correctCount = 0;
-    let game15Correct = false;
-
-    // Check matches 1-14 (regular matches)
-    for (let i = 0; i < 14; i++) {
-      const correctAnswer = correctAnswers[i];
-
-      // If match is cancelled, count it as correct for everyone
-      if (correctAnswer?.cancelled === true) {
-        correctCount++;
-        continue;
-      }
-
-      const userAnswer = userAnswers[i]?.chosenWinner;
-      const correctWinner = correctAnswer?.chosenWinner?.split("__")[0] || "";
-
-      if (userAnswer === correctWinner) {
-        correctCount++;
-      }
-    }
-
-    // Check match 15 (special game with goals)
-    const userGame15 = userAnswers[14];
-    const correctGame15 = correctAnswers[14];
-
-    if (userGame15 && correctGame15) {
-      // If match 15 is cancelled, count it as correct for everyone
-      if (correctGame15.cancelled === true) {
-        game15Correct = true;
-        correctCount++;
-      } else {
-        const userWinner = userGame15.chosenWinner;
-        const correctWinner = correctGame15.chosenWinner?.split("__")[0] || "";
-        const userHomeGoals = userGame15.goalsHomeTeam;
-        const userAwayGoals = userGame15.goalsAwayTeam;
-        const correctHomeGoals =
-          correctGame15.goalsHomeTeam?.split("__")[0] || "";
-        const correctAwayGoals =
-          correctGame15.goalsAwayTeam?.split("__")[0] || "";
-
-        // Check if winner is correct
-        const winnerCorrect = userWinner === correctWinner;
-
-        // Check if both goals are correct
-        const homeGoalsCorrect = userHomeGoals === correctHomeGoals;
-        const awayGoalsCorrect = userAwayGoals === correctAwayGoals;
-
-        // Game 15 is fully correct if winner and both goals are correct
-        game15Correct = winnerCorrect && homeGoalsCorrect && awayGoalsCorrect;
-
-        if (game15Correct) {
-          correctCount++;
-        }
-      }
-    }
-
-    return { correctCount, game15Correct };
-  };
-
-  const { correctCount, game15Correct } = calculateScore();
+  const { correctCount, game15Correct, total } = calculateQuinipoloScore(
+    userAnswers,
+    correctAnswers
+  );
 
   return (
     <Paper
@@ -100,7 +121,7 @@ const ScoreSummary: React.FC<ScoreSummaryProps> = ({
         component="h2"
         sx={{ fontWeight: "bold", color: "white" }}
       >
-        {t("score")}: {correctCount}/15
+        {t("score")}: {correctCount}/{total}
       </Typography>
 
       {game15Correct && (

@@ -53,7 +53,7 @@ const MatchForm = ({
     gameType: "waterpolo",
     homeTeam: "",
     awayTeam: "",
-    isGame15: index === 14,
+    isGame15: value?.isGame15 ?? false,
     date: new Date(),
   };
   const [matchData, setMatchData] = useState<SurveyData>(
@@ -172,7 +172,10 @@ const MatchForm = ({
       }
 
       const updatedData = [...prevquinipolo];
-      updatedData[index] = matchData;
+      updatedData[index] = {
+        ...matchData,
+        isGame15: currentMatch?.isGame15 ?? matchData.isGame15,
+      };
       return updatedData;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -280,18 +283,18 @@ const MatchForm = ({
                   <MenuItem
                     key="basketball"
                     value="basketball"
-                    disabled={index === 14}
+                    disabled={matchData.isGame15}
                   >
                     {t("basketball")}
                   </MenuItem>,
                   <MenuItem
                     key="handball"
                     value="handball"
-                    disabled={index === 14}
+                    disabled={matchData.isGame15}
                   >
                     {t("handball")}
                   </MenuItem>,
-                  <MenuItem key="tennis" value="tennis" disabled={index === 14}>
+                  <MenuItem key="tennis" value="tennis" disabled={matchData.isGame15}>
                     {t("tennis")}
                   </MenuItem>,
                 ]}
@@ -459,7 +462,7 @@ const MatchForm = ({
             </>
           )}
 
-          {index === 14 && (
+          {matchData.isGame15 && (
             <div style={{ marginTop: 10 }}>
               <Typography color="text.primary">
                 {t("numberOfGoals")}:
