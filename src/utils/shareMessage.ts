@@ -105,15 +105,19 @@ export type ResultLike = {
   correct15thGame: boolean;
 };
 
-export function formatWinnersSection(t: TFunc, results: ResultLike[]): string {
+export function formatWinnersSection(
+  t: TFunc,
+  results: ResultLike[],
+  totalMatches = 15
+): string {
   let out = "";
   const hasWinner = results.some(
-    (r) => r.correct15thGame && r.pointsEarned === 15
+    (r) => r.correct15thGame && r.pointsEarned === totalMatches
   );
   if (hasWinner) {
     out += `\n *${t("quinipoloWinners")}:* \n`;
     for (const r of results) {
-      if (r.correct15thGame && r.pointsEarned === 15) {
+      if (r.correct15thGame && r.pointsEarned === totalMatches) {
         out += `- ${r.username}: ${r.totalPoints}p *${
           r.pointsEarned && r.pointsEarned > 0 ? "+" : ""
         }${r.pointsEarned || 0}* 🌟\n`;

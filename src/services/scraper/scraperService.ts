@@ -128,31 +128,15 @@ export async function fetchMatchesForSurvey(): Promise<{
     throw new Error("No matches found in the next 7 days");
   }
 
-  // Convert to SurveyData format
-  const surveyMatches: SurveyData[] = orderedMatches.map(
-    (entry, index) => {
-      const isGame15 = index === 14; // Last match (index 14) is game 15
-      return matchToSurveyData(entry.match, isGame15);
-    }
+  // Convert to SurveyData format. Cap at 15; the last kept match is the Pleno.
+  const finalMatches: SurveyData[] = orderedMatches.slice(0, 15).map(
+    (entry) => matchToSurveyData(entry.match, false)
   );
 
-  // Ensure we have exactly 15 matches (pad with empty ones if needed)
-  while (surveyMatches.length < 15) {
-    surveyMatches.push({
-      gameType: "waterpolo",
-      homeTeam: "",
-      awayTeam: "",
-      date: new Date(),
-      isGame15: surveyMatches.length === 14,
-    });
-  }
-
-  // Take only first 15
-  const finalMatches = surveyMatches.slice(0, 15);
-
-  // Set the last one as game15
   if (finalMatches.length > 0) {
-    finalMatches[finalMatches.length - 1].isGame15 = true;
+    finalMatches.forEach((match, index) => {
+      match.isGame15 = index === finalMatches.length - 1;
+    });
   }
 
   // End date is the start time of the first match

@@ -55,7 +55,7 @@ export const GraphicsPreview: React.FC<GraphicsPreviewProps> = ({
   } | null>(null);
 
   const generatePreview = useCallback(async () => {
-    if (!quinipolo.quinipolo?.length || quinipolo.quinipolo.length < 15) {
+    if (!quinipolo.quinipolo?.length) {
       setFeedback({
         message: t("errorLoadingQuinipolo"),
         severity: "error",

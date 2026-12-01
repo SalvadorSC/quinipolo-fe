@@ -6,7 +6,10 @@ import {
   CircularProgress,
   Typography,
   Box,
-  Paper,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
 } from "@mui/material";
 import {
   SurveyData,
@@ -37,6 +40,13 @@ import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import ScienceIcon from "@mui/icons-material/Science";
 import SortIcon from "@mui/icons-material/Sort";
 import { sortMatchesByLeague } from "./utils/leagueOrder";
+import {
+  createEmptyQuinipolo,
+  getPlenoIndex,
+  markLastMatchAsPleno,
+  MAX_QUINIPOLO_MATCHES,
+  resizeQuinipolo,
+} from "../../utils/plenoMatch";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -45,15 +55,9 @@ const SurveyForm = () => {
   const { setFeedback } = useFeedback();
   const { userData } = useUser();
 
-  // Initialize quinipolo with 15 empty matches
-  const [quinipolo, setQuinipolo] = useState<SurveyData[]>(
-    new Array(15).fill(null).map((_, index) => ({
-      gameType: "waterpolo",
-      homeTeam: "",
-      awayTeam: "",
-      date: null,
-      isGame15: index === 14,
-    })),
+  // Start with 15 empty matches. The count control can shrink this to 1–15.
+  const [quinipolo, setQuinipolo] = useState<SurveyData[]>(() =>
+    createEmptyQuinipolo(MAX_QUINIPOLO_MATCHES),
   );
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -167,16 +171,18 @@ const SurveyForm = () => {
       // Set loading state to prevent multiple submissions
       setLoading(true);
 
-      // Build correct_answers for match 15 if goals were entered
-      const match15 = quinipolo[14];
-      const hasMatch15Goals = match15?.goalsHomeTeam && match15?.goalsAwayTeam;
-      const correctAnswers = hasMatch15Goals
-        ? Array.from({ length: 15 }, (_, i) => ({
+      // Pleno goal bands, when the creator filled them in, travel with the last match.
+      const plenoIndex = getPlenoIndex(quinipolo);
+      const plenoMatch = quinipolo[plenoIndex];
+      const hasPlenoGoals =
+        plenoMatch?.goalsHomeTeam && plenoMatch?.goalsAwayTeam;
+      const correctAnswers = hasPlenoGoals
+        ? quinipolo.map((_, i) => ({
             matchNumber: i + 1,
-            chosenWinner: i === 14 ? match15.homeTeam : "",
-            goalsHomeTeam: i === 14 ? match15.goalsHomeTeam : "",
-            goalsAwayTeam: i === 14 ? match15.goalsAwayTeam : "",
-            isGame15: i === 14,
+            chosenWinner: i === plenoIndex ? plenoMatch.homeTeam : "",
+            goalsHomeTeam: i === plenoIndex ? plenoMatch.goalsHomeTeam : "",
+            goalsAwayTeam: i === plenoIndex ? plenoMatch.goalsAwayTeam : "",
+            isGame15: i === plenoIndex,
           }))
         : [];
 
@@ -332,12 +338,7 @@ const SurveyForm = () => {
 
   const handleOrderByLeague = () => {
     const sorted = sortMatchesByLeague(quinipolo);
-    setQuinipolo(
-      sorted.map((match, idx) => ({
-        ...match,
-        isGame15: idx === 14,
-      })),
-    );
+    setQuinipolo(markLastMatchAsPleno(sorted));
     setFeedback({
       message: t("orderByLeagueSuccess"),
       severity: "success",
@@ -353,10 +354,7 @@ const SurveyForm = () => {
     plenoMatchId: string | null;
   }) => {
     const converted = buildSurveyDataFromSelection(matches, plenoMatchId);
-    const ordered = sortMatchesByLeague(converted).map((match, idx) => ({
-      ...match,
-      isGame15: idx === 14,
-    }));
+    const ordered = markLastMatchAsPleno(sortMatchesByLeague(converted));
     setQuinipolo(ordered);
     setMatchErrors({});
 
@@ -374,6 +372,11 @@ const SurveyForm = () => {
       severity: "success",
       open: true,
     });
+  };
+
+  const handleMatchCountChange = (nextCount: number) => {
+    setQuinipolo((prev) => resizeQuinipolo(prev, nextCount));
+    setMatchErrors({});
   };
 
   const hasBlockingErrors = Object.values(matchErrors).some(Boolean);
@@ -492,6 +495,50 @@ const SurveyForm = () => {
         />
       </div>
 
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          alignItems: { xs: "stretch", sm: "center" },
+          gap: 2,
+          mt: 2,
+          mb: 1,
+        }}
+      >
+        <FormControl size="small" sx={{ minWidth: 160 }}>
+          <InputLabel id="quinipolo-match-count" sx={{ color: "rgba(255,255,255,0.85)" }}>
+            {t("matchCountLabel")}
+          </InputLabel>
+          <Select
+            labelId="quinipolo-match-count"
+            label={t("matchCountLabel")}
+            value={quinipolo.length}
+            onChange={(event) => handleMatchCountChange(Number(event.target.value))}
+            sx={{
+              color: "white",
+              ".MuiOutlinedInput-notchedOutline": {
+                borderColor: "rgba(255,255,255,0.5)",
+              },
+              "&:hover .MuiOutlinedInput-notchedOutline": {
+                borderColor: "rgba(255,255,255,0.85)",
+              },
+              "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                borderColor: "white",
+              },
+              ".MuiSvgIcon-root": { color: "white" },
+            }}
+          >
+            {Array.from({ length: MAX_QUINIPOLO_MATCHES }, (_, index) => (
+              <MenuItem key={index + 1} value={index + 1}>
+                {index + 1}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <Typography sx={{ color: "rgba(255,255,255,0.9)" }}>
+          {t("plenoIsLastMatch")}
+        </Typography>
+      </Box>
       <div
         style={{
           display: "flex",
@@ -569,13 +616,7 @@ function buildSurveyDataFromSelection(
   plenoMatchId: string | null,
 ): SurveyData[] {
   if (!matches.length) {
-    return new Array(15).fill(null).map((_, index) => ({
-      gameType: "waterpolo",
-      homeTeam: "",
-      awayTeam: "",
-      date: new Date(),
-      isGame15: index === 14,
-    }));
+    return createEmptyQuinipolo(MAX_QUINIPOLO_MATCHES);
   }
 
   const sorted = [...matches].sort(
@@ -592,41 +633,14 @@ function buildSurveyDataFromSelection(
     }
   }
 
-  const surveyMatches: SurveyData[] = sorted.slice(0, 15).map(() => ({
+  const capped = sorted.slice(0, MAX_QUINIPOLO_MATCHES);
+  return capped.map((match, index) => ({
     gameType: "waterpolo",
-    homeTeam: "",
-    awayTeam: "",
-    date: new Date(),
-    isGame15: false,
+    homeTeam: match.homeTeam,
+    awayTeam: match.awayTeam,
+    date: new Date(match.startTime),
+    isGame15: index === capped.length - 1,
+    leagueId: match.leagueId,
+    leagueName: match.leagueName,
   }));
-
-  sorted.slice(0, 15).forEach((match, index) => {
-    surveyMatches[index] = {
-      gameType: "waterpolo",
-      homeTeam: match.homeTeam,
-      awayTeam: match.awayTeam,
-      date: new Date(match.startTime),
-      isGame15: false,
-      leagueId: match.leagueId,
-      leagueName: match.leagueName,
-    };
-  });
-
-  while (surveyMatches.length < 15) {
-    surveyMatches.push({
-      gameType: "waterpolo",
-      homeTeam: "",
-      awayTeam: "",
-      date: new Date(),
-      isGame15: false,
-    });
-  }
-
-  if (surveyMatches.length > 0) {
-    surveyMatches.forEach((match, index) => {
-      match.isGame15 = index === surveyMatches.length - 1;
-    });
-  }
-
-  return surveyMatches;
 }

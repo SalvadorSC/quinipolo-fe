@@ -107,6 +107,7 @@ export const useAnswerSubmission = (
             mostFailed: response.mostFailed,
             quinipoloId: quinipolo.id,
             matchday: response.matchday,
+            matchCount: quinipolo.quinipolo?.length || answers.length,
           },
         });
         setFeedback({
@@ -130,6 +131,7 @@ export const useAnswerSubmission = (
             mostFailed: response.mostFailed,
             quinipoloId: quinipolo.id,
             matchday: response.matchday,
+            matchCount: quinipolo.quinipolo?.length || answers.length,
           },
         });
         setFeedback({

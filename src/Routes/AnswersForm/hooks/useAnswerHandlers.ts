@@ -1,4 +1,5 @@
 import { AnswersType } from "../types";
+import { getPlenoIndex } from "../../../utils/plenoMatch";
 
 export const useAnswerHandlers = (
   answers: AnswersType[],
@@ -14,15 +15,16 @@ export const useAnswerHandlers = (
     if (newValue === null || seeUserAnswersModeOn || viewOnlyModeOn) return;
 
     const index = parseInt(newValue.split("__")[1]);
-    if (index !== 14) {
+    const plenoIndex = getPlenoIndex(answers);
+    if (index !== plenoIndex) {
       setMissingAnswerIndices((prev) => prev.filter((i) => i !== index));
     } else {
-      const match15 = answers[14];
+      const pleno = answers[plenoIndex];
       const bothGoalsSelected = !!(
-        match15?.goalsHomeTeam && match15?.goalsAwayTeam
+        pleno?.goalsHomeTeam && pleno?.goalsAwayTeam
       );
       if (bothGoalsSelected) {
-        setMissingAnswerIndices((prev) => prev.filter((i) => i !== 14));
+        setMissingAnswerIndices((prev) => prev.filter((i) => i !== plenoIndex));
       }
     }
 
@@ -32,11 +34,12 @@ export const useAnswerHandlers = (
       const index = parseInt(parts[1]);
       const updatedData = [...prevAnswers];
       const isEmpat = teamName === "empat";
+      const currentPlenoIndex = getPlenoIndex(updatedData);
       updatedData[index] = {
         ...updatedData[index],
         matchNumber: index + 1,
         chosenWinner: teamName,
-        ...(!isEmpat && index !== 14
+        ...(!isEmpat && index !== currentPlenoIndex
           ? { regularGoalsHomeTeam: "", regularGoalsAwayTeam: "" }
           : {}),
       };
@@ -55,26 +58,29 @@ export const useAnswerHandlers = (
       const goalValue = parts[0];
       const team = parts[1];
       const updatedData = [...prevAnswers];
+      const plenoIndex = getPlenoIndex(updatedData);
+      if (plenoIndex < 0) return prevAnswers;
       if (team === "home") {
-        updatedData[14] = {
-          ...updatedData[14],
-          matchNumber: 15,
+        updatedData[plenoIndex] = {
+          ...updatedData[plenoIndex],
+          matchNumber: plenoIndex + 1,
           goalsHomeTeam: goalValue,
         };
       } else {
-        updatedData[14] = {
-          ...updatedData[14],
-          matchNumber: 15,
+        updatedData[plenoIndex] = {
+          ...updatedData[plenoIndex],
+          matchNumber: plenoIndex + 1,
           goalsAwayTeam: goalValue,
         };
       }
 
-      // Only clear the missing mark for match 15 when BOTH goals are set
+      // Only clear the missing mark for the Pleno when BOTH goals are set
       const bothGoalsSelected = !!(
-        updatedData[14].goalsHomeTeam && updatedData[14].goalsAwayTeam
+        updatedData[plenoIndex].goalsHomeTeam &&
+        updatedData[plenoIndex].goalsAwayTeam
       );
       if (bothGoalsSelected) {
-        setMissingAnswerIndices((prev) => prev.filter((i) => i !== 14));
+        setMissingAnswerIndices((prev) => prev.filter((i) => i !== plenoIndex));
       }
       return updatedData;
     });
@@ -90,12 +96,13 @@ export const useAnswerHandlers = (
     if (num.length > 2) return;
     setAnswers((prev) => {
       const updated = [...prev];
+      const plenoIndex = getPlenoIndex(updated);
       let key: string;
       if (teamType === "regularHome" || teamType === "regularAway") {
         key = teamType === "regularHome" ? "regularGoalsHomeTeam" : "regularGoalsAwayTeam";
       } else {
         key =
-          matchIndex === 14
+          matchIndex === plenoIndex
             ? teamType === "home"
               ? "goalsHomeTeamExact"
               : "goalsAwayTeamExact"

@@ -37,7 +37,7 @@ export const SortableMatchItem: React.FC<SortableMatchItemProps> = ({
   isMatch15Locked,
   setIsMatch15Locked,
 }) => {
-  const isLastMatch = index === 14;
+  const isLastMatch = index === quinipolo.length - 1;
   const isLocked = isLastMatch && isMatch15Locked;
   const isDragDisabled = isLocked;
 

@@ -7,9 +7,12 @@ import { Result } from "../../Routes/CorrectionSuccess/CorrectionSuccess";
 const Leaderboard = ({
   sortedResults,
   showSearch = true,
+  totalMatches = 15,
 }: {
   sortedResults: Result[];
   showSearch?: boolean;
+  /** Perfect score for this jornada. 15 keeps the classic Pleno highlight. */
+  totalMatches?: number;
 }) => {
   return (
     <RankingTable
@@ -23,7 +26,7 @@ const Leaderboard = ({
           {r.pointsEarned !== undefined ? (
             <span
               className={
-                r.correct15thGame && r.pointsEarned === 15
+                r.correct15thGame && r.pointsEarned === totalMatches
                   ? style.correct15
                   : ""
               }

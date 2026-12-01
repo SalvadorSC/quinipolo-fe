@@ -2,7 +2,11 @@ import React from "react";
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
-import { AnswerStatistics as AnswerStatisticsType } from "../../../types/quinipolo";
+import { AnswerStatistics as AnswerStatisticsType, GameType } from "../../../types/quinipolo";
+import {
+  DEFAULT_GOAL_DISPLAY,
+  GOAL_DISPLAY_CONFIG,
+} from "../goalDisplayConfig";
 
 interface AnswerStatisticsProps {
   homeTeam: string;
@@ -10,6 +14,7 @@ interface AnswerStatisticsProps {
   matchNumber: number;
   statistics?: AnswerStatisticsType["matches"][0]["statistics"];
   totalResponses: number;
+  gameType?: GameType;
 }
 
 export const AnswerStatistics: React.FC<AnswerStatisticsProps> = ({
@@ -18,6 +23,7 @@ export const AnswerStatistics: React.FC<AnswerStatisticsProps> = ({
   matchNumber,
   statistics,
   totalResponses,
+  gameType = "waterpolo",
 }) => {
   const { t } = useTranslation();
 
@@ -209,6 +215,75 @@ export const AnswerStatistics: React.FC<AnswerStatisticsProps> = ({
           </Typography>
         </Box>
       </Box>
+      {statistics.goals && (
+        <GoalBandStatistics
+          homeTeam={homeTeam}
+          awayTeam={awayTeam}
+          gameType={gameType}
+          goals={statistics.goals}
+        />
+      )}
     </Box>
   );
 };
+
+type GoalBandSide = {
+  "-": { count: number; percentage: number };
+  "11/12": { count: number; percentage: number };
+  "+": { count: number; percentage: number };
+};
+
+function GoalBandStatistics({
+  homeTeam,
+  awayTeam,
+  gameType,
+  goals,
+}: {
+  homeTeam: string;
+  awayTeam: string;
+  gameType: GameType;
+  goals: {
+    homeTeam: GoalBandSide;
+    awayTeam: GoalBandSide;
+  };
+}) {
+  const { t } = useTranslation();
+  const cfg = GOAL_DISPLAY_CONFIG[gameType] || DEFAULT_GOAL_DISPLAY;
+  const bands: Array<{ key: keyof GoalBandSide; label: string }> = [
+    { key: "-", label: cfg.leftLabel },
+    { key: "11/12", label: cfg.centerLabel },
+    { key: "+", label: cfg.rightLabel },
+  ];
+  const sides: Array<{ name: string; counts: GoalBandSide }> = [
+    { name: homeTeam, counts: goals.homeTeam },
+    { name: awayTeam, counts: goals.awayTeam },
+  ];
+
+  return (
+    <Box sx={{ mt: 1.5 }}>
+      <Typography
+        variant="caption"
+        sx={{ fontWeight: 600, display: "block", mb: 0.5 }}
+      >
+        {t("numberOfGoals")}
+      </Typography>
+      {sides.map((side) => (
+        <Typography
+          key={side.name}
+          variant="caption"
+          sx={{ display: "block", color: "text.secondary" }}
+        >
+          {side.name}:{" "}
+          {bands
+            .map((band) => {
+              const value = side.counts[band.key];
+              if (!value) return null;
+              return `${band.label} ${value.percentage.toFixed(0)}%`;
+            })
+            .filter(Boolean)
+            .join(" · ")}
+        </Typography>
+      ))}
+    </Box>
+  );
+}

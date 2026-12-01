@@ -4,6 +4,8 @@ import { QuinipoloType } from "../../../types/quinipolo";
 import { AnswersType } from "../types";
 import { mapCorrectAnswersToInitial } from "../utils/answerUtils";
 import { createInitialAnswers } from "../constants";
+import { getPlenoIndex } from "../../../utils/plenoMatch";
+import { SurveyData } from "../../../types/quinipolo";
 import { useFeedback } from "../../../Context/FeedbackContext/FeedbackContext";
 import { useTranslation } from "react-i18next";
 import { useUser } from "../../../Context/UserContext/UserContext";
@@ -31,6 +33,21 @@ export const useQuinipoloData = (
   });
   const [answers, setAnswers] = useState<AnswersType[]>(createInitialAnswers());
 
+  const answersForMatches = (
+    matches: SurveyData[] | undefined,
+    source?: AnswersType[]
+  ): AnswersType[] => {
+    const count = matches?.length ?? 0;
+    const template = createInitialAnswers(
+      count > 0 ? count : 15,
+      count > 0 ? getPlenoIndex(matches) : undefined
+    );
+    if (source && source.length > 0 && count > 0) {
+      return mapCorrectAnswersToInitial(source, template);
+    }
+    return template;
+  };
+
   const fetchData = async () => {
     try {
       const queryParams = new URLSearchParams(window.location.search);
@@ -48,16 +65,12 @@ export const useQuinipoloData = (
           `/api/quinipolos/quinipolo/${id}/correction-see`
         );
 
-        if (editCorrectionModeOn && response.correct_answers?.length) {
-          setAnswers(
-            mapCorrectAnswersToInitial(
-              response.correct_answers,
-              createInitialAnswers()
-            )
-          );
-        } else {
-          setAnswers(createInitialAnswers());
-        }
+        setAnswers(
+          answersForMatches(
+            response.quinipolo,
+            editCorrectionModeOn ? response.correct_answers : undefined
+          )
+        );
       } else if (seeUserAnswersModeOn) {
         // will show a quinipolo with the user's answers
         response = await apiGet<{
@@ -72,8 +85,22 @@ export const useQuinipoloData = (
           });
         }
 
-        if (response.answers && response.answers.length > 0) {
-          setAnswers(response.answers);
+        const seenMatches = response.quinipolo?.quinipolo;
+        const seenAnswers = response.answers;
+        if (
+          seenMatches?.length &&
+          seenAnswers?.length === seenMatches.length
+        ) {
+          const plenoIndex = getPlenoIndex(seenMatches);
+          setAnswers(
+            seenAnswers.map((answer: AnswersType, index: number) => ({
+              ...answer,
+              matchNumber: answer.matchNumber || index + 1,
+              isGame15: index === plenoIndex,
+            }))
+          );
+        } else {
+          setAnswers(answersForMatches(seenMatches, seenAnswers));
         }
         setQuinipolo(response.quinipolo);
         setLoading(false);
@@ -85,6 +112,9 @@ export const useQuinipoloData = (
         );
       }
       setLoading(false);
+      if (!editCorrectionModeOn && !correctingModeOn) {
+        setAnswers(answersForMatches(response.quinipolo));
+      }
       setQuinipolo(response);
     } catch (error: any) {
       console.error("Error fetching data:", error);

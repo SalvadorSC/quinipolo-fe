@@ -34,6 +34,7 @@ import { useAnswerStatistics } from "./hooks/useAnswerStatistics";
 import { applyAutoFillResults } from "./utils/autoFillUtils";
 import { getHeaderText } from "./utils/headerUtils";
 import { createMatchOptionRenderer } from "./utils/matchOptionUtils";
+import { isPlenoAt } from "../../utils/plenoMatch";
 import style from "./AnswersForm.module.scss";
 
 const AnswersForm = () => {
@@ -204,7 +205,7 @@ const AnswersForm = () => {
               const currentAnswer = answers[index] || {
                 matchNumber: index + 1,
                 chosenWinner: "",
-                isGame15: index === 14,
+                isGame15: isPlenoAt(quinipolo.quinipolo, index),
                 goalsHomeTeam: "",
                 goalsAwayTeam: "",
                 goalsHomeTeamExact: "",

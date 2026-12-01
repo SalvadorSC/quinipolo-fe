@@ -16,6 +16,7 @@ import {
   getGoalsValidationMessage,
 } from "../utils/goalsValidationUtils";
 import { LEAGUES_WITH_IMAGE_SHARE_BETA } from "../../../config/leaguesWithImageShare";
+import { isPlenoAt } from "../../../utils/plenoMatch";
 import style from "../AnswersForm.module.scss";
 
 interface MatchRowProps {
@@ -92,18 +93,19 @@ export const MatchRow: React.FC<MatchRowProps> = ({
 }) => {
   const isMissing =
     hasAttemptedSubmit && missingAnswerIndices.includes(matchIndex);
-  const isGame15 = matchIndex === 14;
+  const isGame15 = isPlenoAt(quinipolo.quinipolo, matchIndex);
+  const matchTeams = quinipolo.quinipolo[matchIndex];
   const isCancelled = currentAnswer.cancelled || false;
   const isCorrectionMode = correctingModeOn || editCorrectionModeOn;
 
   const correctAnswers = quinipolo.correct_answers;
   const hasCorrectAnswers = correctAnswers && correctAnswers.length > 0;
-  const homeTeamGoals = hasCorrectAnswers
-    ? correctAnswers[matchIndex]?.goalsHomeTeam || ""
-    : "";
-  const awayTeamGoals = hasCorrectAnswers
-    ? correctAnswers[matchIndex]?.goalsAwayTeam || ""
-    : "";
+  const correctForRow = hasCorrectAnswers
+    ? correctAnswers.find((answer) => answer.matchNumber === matchIndex + 1) ??
+      correctAnswers[matchIndex]
+    : undefined;
+  const homeTeamGoals = correctForRow?.goalsHomeTeam || "";
+  const awayTeamGoals = correctForRow?.goalsAwayTeam || "";
   const quinipoloHasBeenCorrected = quinipolo.has_been_corrected;
   const canEnterGoalsPerMatch =
     quinipolo.league_id &&
@@ -193,6 +195,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
                     matchNumber={matchIndex + 1}
                     statistics={matchStatistics.statistics}
                     totalResponses={totalResponses}
+                    gameType={match.gameType}
                   />
                 ) : null}
               </AnimatePresence>
@@ -202,7 +205,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
                 <div className={style.goalsContainer}>
                   <GoalsToggleButtonGroup
                     teamType="home"
-                    teamName={quinipolo.quinipolo[14].homeTeam}
+                    teamName={matchTeams?.homeTeam ?? match.homeTeam}
                     goals={currentAnswer.goalsHomeTeam}
                     correctGoals={homeTeamGoals}
                     matchType={match.gameType}
@@ -213,13 +216,13 @@ export const MatchRow: React.FC<MatchRowProps> = ({
                     disabled={loading || isCancelled}
                     isMissing={
                       hasAttemptedSubmit &&
-                      !!answers[14]?.chosenWinner &&
+                      !!currentAnswer.chosenWinner &&
                       !currentAnswer.goalsHomeTeam
                     }
                   />
                   <GoalsToggleButtonGroup
                     teamType="away"
-                    teamName={quinipolo.quinipolo[14].awayTeam}
+                    teamName={matchTeams?.awayTeam ?? match.awayTeam}
                     goals={currentAnswer.goalsAwayTeam}
                     correctGoals={awayTeamGoals}
                     matchType={match.gameType}
@@ -230,7 +233,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
                     disabled={loading || isCancelled}
                     isMissing={
                       hasAttemptedSubmit &&
-                      !!answers[14]?.chosenWinner &&
+                      !!currentAnswer.chosenWinner &&
                       !currentAnswer.goalsAwayTeam
                     }
                   />

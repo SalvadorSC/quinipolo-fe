@@ -59,6 +59,11 @@ const CorrectionSuccess = () => {
     [location.state?.results],
   );
   const matchday: string | undefined = location.state?.matchday;
+  const matchCount: number =
+    typeof location.state?.matchCount === "number" &&
+    location.state.matchCount > 0
+      ? location.state.matchCount
+      : 15;
   const quinipoloId: string | undefined = location.state?.quinipoloId;
   const participantsLeaderboardRaw = useMemo(
     () => location.state?.participantsLeaderboard || [],
@@ -267,7 +272,7 @@ const CorrectionSuccess = () => {
             }>;
           }>(`/api/quinipolos/quinipolo/${quinipoloId}/correction-see`);
           if (
-            correctionSee?.quinipolo?.length >= 15 &&
+            correctionSee?.quinipolo?.length >= 1 &&
             correctionSee?.correct_answers?.length
           ) {
             return {
@@ -302,7 +307,9 @@ const CorrectionSuccess = () => {
         const image3 = res.images?.image3;
         const image4 = res.images?.image4;
         const image5 = res.images?.image5;
-        const hasMatchResults = image1 && image2;
+        // Image 2 is the overflow sheet. A jornada of 7 or fewer matches
+        // comes back with only image 1.
+        const hasMatchResults = Boolean(image1);
         const hasRankings = image3 && image4;
         const hasStatistics = !!image5;
         if (hasMatchResults || hasRankings || hasStatistics) {
@@ -414,7 +421,7 @@ const CorrectionSuccess = () => {
     }
 
     // Winners section
-    message += formatWinnersSection(t, source);
+    message += formatWinnersSection(t, source, matchCount);
 
     message += `\n${t("thanksForParticipating")}\n`;
     return message;
@@ -432,7 +439,7 @@ const CorrectionSuccess = () => {
       let image3 = shareImages?.image3;
       let image4 = shareImages?.image4;
       let image5 = shareImages?.image5;
-      const hasMatchResults = image1 && image2;
+      const hasMatchResults = Boolean(image1);
       const hasRankings = image3 && image4;
       const hasStatistics = !!image5;
       const needsFetch =
@@ -464,7 +471,7 @@ const CorrectionSuccess = () => {
               }>;
             }>(`/api/quinipolos/quinipolo/${quinipoloId}/correction-see`);
             if (
-              correctionSee?.quinipolo?.length >= 15 &&
+              correctionSee?.quinipolo?.length >= 1 &&
               correctionSee?.correct_answers?.length
             ) {
               payload = {
@@ -488,7 +495,7 @@ const CorrectionSuccess = () => {
         image3 = res.images?.image3;
         image4 = res.images?.image4;
         image5 = res.images?.image5;
-        if (image1 && image2)
+        if (image1 || (image3 && image4) || image5)
           setShareImages({
             image1,
             image2,
@@ -498,7 +505,7 @@ const CorrectionSuccess = () => {
           });
       }
 
-      const hasMatchResultsAfterFetch = image1 && image2;
+      const hasMatchResultsAfterFetch = Boolean(image1);
       const hasRankingsAfterFetch = needsRankings ? image3 && image4 : true;
       if (!hasMatchResultsAfterFetch || !hasRankingsAfterFetch) {
         setFeedback({
@@ -665,6 +672,7 @@ const CorrectionSuccess = () => {
             <Leaderboard
               showSearch={false}
               sortedResults={mergedLeaderboard || sortedResults}
+              totalMatches={matchCount}
             />
           </div>
         ) : null}

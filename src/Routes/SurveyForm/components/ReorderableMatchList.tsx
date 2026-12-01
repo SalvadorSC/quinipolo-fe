@@ -92,8 +92,9 @@ export const ReorderableMatchList: React.FC<ReorderableMatchListProps> = ({
     const oldIndex = parseInt((active.id as string).split("-")[1]);
     const newIndex = parseInt((over.id as string).split("-")[1]);
 
-    // If Match 15 is locked and the drag involves index 14
-    if (isMatch15Locked && (oldIndex === 14 || newIndex === 14)) {
+    const lastIndex = quinipolo.length - 1;
+    // The Pleno stays in the last slot while the lock is on.
+    if (isMatch15Locked && (oldIndex === lastIndex || newIndex === lastIndex)) {
       setFeedback({
         message: t("match15.lockedWarning"),
         severity: "warning",
@@ -105,10 +106,9 @@ export const ReorderableMatchList: React.FC<ReorderableMatchListProps> = ({
     setQuinipolo((items) => {
       const reordered = arrayMove(items, oldIndex, newIndex);
 
-      // Update isGame15 flag based on final position
       return reordered.map((match, idx) => ({
         ...match,
-        isGame15: idx === 14,
+        isGame15: idx === reordered.length - 1,
       }));
     });
   };
